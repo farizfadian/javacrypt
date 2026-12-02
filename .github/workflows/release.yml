@@ -8,8 +8,12 @@
 #   git push origin v1.0.0
 #
 # This will:
-# 1. check          - the tag equals the POM version, CHANGELOG.md has a dated
-#                     section for it, and the full build with tests passes
+# 1. check          - the tag equals the POM version, CI (ci.yml) passed for the
+#                     tagged commit, CHANGELOG.md has a dated section for it, and
+#                     the full build with tests passes
+#
+# Tag only a commit that is already on main and whose CI run is green: the
+# check job refuses anything else.
 # 2. github-release - create a GitHub Release whose body is that CHANGELOG
 #                     section, with the jar, the sources jar, the javadoc jar
 #                     and checksums.txt
@@ -53,6 +57,9 @@ jobs:
   check:
     name: Check
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read   # to look up the ci.yml run of the tagged commit
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -80,6 +87,16 @@ jobs:
         run: |
           echo "tag=${GITHUB_REF_NAME#v} pom=${{ steps.version.outputs.version }}"
           test "${GITHUB_REF_NAME#v}" = "${{ steps.version.outputs.version }}"
+
+      # This workflow tests on one JDK and one OS. The full matrix (Java 8 to 25 on
+      # Linux, Windows and macOS) and the live round trips with gocrypt-cli and
+      # rustcrypt are in ci.yml: the tagged commit must have passed them.
+      - name: Require a green CI run for the tagged commit
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/require-green-ci.sh "$GITHUB_SHA"
 
       - name: Take the release notes from CHANGELOG.md
         run: |
