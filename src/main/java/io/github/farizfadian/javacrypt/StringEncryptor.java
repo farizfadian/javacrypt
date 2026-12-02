@@ -78,11 +78,16 @@ public interface StringEncryptor {
     }
 
     /**
-     * Like {@link #decryptAllInString(String)}, but never fails: an occurrence that cannot be
-     * decrypted is kept as it is.
+     * Like {@link #decryptAllInString(String)}, but an occurrence that cannot be decrypted is kept
+     * as it is instead of failing the call.
+     *
+     * <p>The one exception is {@link ErrorCode#UNSUPPORTED}: when this Java runtime cannot decrypt at
+     * all (for example AES-256 on an old Java 8), the call fails rather than returning the input
+     * unchanged as if every value were simply wrong.
      *
      * @param input any text, not {@code null}
      * @return the text with every decryptable occurrence decrypted
+     * @throws JavaCryptException with {@link ErrorCode#UNSUPPORTED} only
      */
     default String decryptAllInStringLossy(String input) {
         return Internal.decryptAll(this, input, true);

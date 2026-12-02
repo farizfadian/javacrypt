@@ -205,6 +205,28 @@ class MainProcessTest {
     }
 
     @Test
+    void aRuntimeWithoutAes256FailsLoudlyInsteadOfPassingCiphertextThrough() throws Exception {
+        // crypto.policy=limited reproduces a Java 8 older than 8u161 without the unlimited policy
+        // files: AES is capped at 128 bits.
+        Path policy = dir.resolve("limited.security");
+        Files.write(policy, "crypto.policy=limited\n".getBytes(StandardCharsets.ISO_8859_1));
+        String[] limited = {"-Djava.security.properties=" + policy};
+        String wrapped = new Encryptor(PASSWORD).encryptWithPrefix("secret");
+
+        Output single = cli(limited, NO_ENV, "decrypt", "-p", PASSWORD, "-v", wrapped);
+        assertEquals(1, single.code, "the limited policy must be in effect for this test to mean anything");
+        assertTrue(single.errText().startsWith("Error: not supported by this Java runtime: "), single.errText());
+
+        Path file = dir.resolve("aes256.env");
+        Files.write(file, ("HOST=localhost\nSECRET=" + wrapped + "\n").getBytes(StandardCharsets.UTF_8));
+        Output output = cli(limited, NO_ENV, "decrypt-file", "-p", PASSWORD, "-i", file.toString());
+        assertEquals(1, output.code, "stdout: " + output.outText());
+        assertEquals(0, output.out.length, "no partly decrypted file on stdout");
+        assertTrue(output.errText().startsWith("Error: not supported by this Java runtime: "), output.errText());
+        assertTrue(output.errText().contains("256-bit key"), output.errText());
+    }
+
+    @Test
     void errorsGoToStderrWithExitCodeOne() throws Exception {
         Output output = cli(JVM_OPTIONS[0], NO_ENV, "encrypt", "-v", "x");
         assertEquals(1, output.code);

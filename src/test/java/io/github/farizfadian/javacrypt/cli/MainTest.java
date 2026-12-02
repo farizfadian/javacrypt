@@ -2,6 +2,7 @@ package io.github.farizfadian.javacrypt.cli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.farizfadian.javacrypt.Encryptor;
@@ -460,11 +461,53 @@ class MainTest {
         assertTrue(result.err.startsWith("Error creating output file: "), result.err);
     }
 
-    // ── arguments the platform may have damaged ───────────────────────────────
+    // ── output that cannot be written ─────────────────────────────────────────
+
+    /** A stdout whose every write fails, like a closed pipe or a full disk behind a redirect. */
+    private static Result runWithBrokenStdout(String... args) {
+        java.io.OutputStream broken = new java.io.OutputStream() {
+            @Override
+            public void write(int b) throws IOException {
+                throw new IOException("No space left on device");
+            }
+        };
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        try {
+            PrintStream errStream = new PrintStream(err, false, "UTF-8");
+            int code = Main.run(args, NO_ENV, new PrintStream(broken, false, "UTF-8"), errStream,
+                    Main.ArgumentEncoding.UNICODE);
+            errStream.flush();
+            return new Result(code, "", new String(err.toByteArray(), StandardCharsets.UTF_8));
+        } catch (UnsupportedEncodingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     @Test
-    void aQuestionMarkInAnArgumentIsFlaggedWhereArgumentsCanBeLossy() {
-        Main.ArgumentEncoding windows = new Main.ArgumentEncoding(true, false, "Cp1252");
+    void aFailedWriteToStdoutIsAnErrorNotSuccess() throws IOException {
+        // PrintStream never throws, it only records the failure. A script must not continue as if
+        // the encrypted value or the decrypted file had been written.
+        Result encrypt = runWithBrokenStdout("encrypt", "-p", PASSWORD, "-v", "x");
+        assertEquals(1, encrypt.code);
+        assertEquals("Error writing output\n", encrypt.err);
+
+        Path in = write("out.env", "K=v\n");
+        Result file = runWithBrokenStdout("decrypt-file", "-p", PASSWORD, "-i", in.toString());
+        assertEquals(1, file.code);
+        assertEquals("Error writing output\n", file.err);
+
+        // help and version print to stdout too.
+        assertEquals(1, runWithBrokenStdout("version").code);
+    }
+
+    // ── arguments the platform may have damaged ───────────────────────────────
+
+    // Windows: java.exe converts the UTF-16 command line to the ANSI code page. A character outside it
+    // becomes '?'. The environment is handed over as UTF-16 and is not affected.
+
+    @Test
+    void windowsFlagsAQuestionMarkInAnArgument() {
+        Main.ArgumentEncoding windows = Main.ArgumentEncoding.windows("Cp1252");
 
         // What "-p pw🔐" looks like after Windows converted it to code page 1252.
         Result password = run(NO_ENV, windows, "encrypt", "-p", "pw??", "-v", "x");
@@ -472,6 +515,7 @@ class MainTest {
         assertTrue(password.out.startsWith("ENC("), password.out);
         assertTrue(password.err.startsWith("Warning: "), password.err);
         assertTrue(password.err.contains("Cp1252") && password.err.contains("JAVACRYPT_PASSWORD"), password.err);
+        assertTrue(password.err.contains("'?'"), password.err);
 
         Result value = run(NO_ENV, windows, "encrypt", "-p", PASSWORD, "-v", "what?");
         assertEquals(0, value.code);
@@ -479,24 +523,76 @@ class MainTest {
     }
 
     @Test
-    void noWarningWithoutAQuestionMarkOrWhereArgumentsAreUnicode() {
-        Main.ArgumentEncoding windows = new Main.ArgumentEncoding(true, false, "Cp1252");
+    void windowsDoesNotFlagWhatArrivesIntact() {
+        Main.ArgumentEncoding windows = Main.ArgumentEncoding.windows("Cp1252");
         assertEquals("", run(NO_ENV, windows, "encrypt", "-p", PASSWORD, "-v", "plain").err);
+        // Latin-1 letters exist in code page 1252: they arrive unchanged.
+        assertEquals("", run(NO_ENV, windows, "encrypt", "-p", "pässwörd", "-v", "Grüße").err);
         // The environment is passed as UTF-16 on Windows: a '?' there is a real '?'.
         assertEquals("", run(env("pw??"), windows, "encrypt", "-v", "plain").err);
-        // A UTF-8 system passes arguments unchanged.
-        assertEquals("", run(NO_ENV, Main.ArgumentEncoding.UNICODE, "encrypt", "-p", "pw??", "-v", "what?").err);
         // The value of decrypt is base64, and file paths are not secrets: nothing to flag.
         String wrapped = run("encrypt", "-p", PASSWORD, "-v", "x").line();
         assertEquals("", run(NO_ENV, windows, "decrypt", "-p", PASSWORD, "-v", wrapped).err);
     }
 
+    // Linux and macOS with a non-UTF-8 locale (LANG unset in a container, cron or systemd): the JVM
+    // decodes the UTF-8 bytes of arguments AND of the environment with the locale's charset. Under
+    // ASCII every non-ASCII byte becomes U+FFFD; under Latin-1 the bytes become wrong letters
+    // ("ä" -> "Ã¤"). Never '?'.
+
     @Test
-    void aLossyEnvironmentIsFlaggedToo() {
-        // A Unix system with a non-UTF-8 locale decodes arguments and the environment the same lossy way.
-        Main.ArgumentEncoding posix = new Main.ArgumentEncoding(true, true, "ANSI_X3.4-1968");
-        Result result = run(env("pw??"), posix, "encrypt", "-v", "plain");
+    void posixFlagsReplacementCharactersInTheEnvironmentPassword() {
+        Main.ArgumentEncoding posix = Main.ArgumentEncoding.posix("ANSI_X3.4-1968");
+        // "pässwörd" decoded as ASCII.
+        Result result = run(env("p��ssw��rd"), posix, "encrypt", "-v", "plain");
         assertEquals(0, result.code);
-        assertTrue(result.err.startsWith("Warning: ") && result.err.contains("ANSI_X3.4-1968"), result.err);
+        assertTrue(result.out.startsWith("ENC("), result.out);
+        assertTrue(result.err.startsWith("Warning: JAVACRYPT_PASSWORD "), result.err);
+        assertTrue(result.err.contains("ANSI_X3.4-1968") && result.err.contains("UTF-8 locale"), result.err);
+        assertFalse(result.err.contains("'?'"), "on Unix nothing arrives as '?': " + result.err);
+    }
+
+    @Test
+    void posixFlagsMisdecodedLettersInArguments() {
+        Main.ArgumentEncoding posix = Main.ArgumentEncoding.posix("ISO-8859-1");
+        // "pässwörd" (UTF-8 bytes) decoded as Latin-1.
+        Result password = run(NO_ENV, posix, "encrypt", "-p", "pÃ¤sswÃ¶rd", "-v", "x");
+        assertEquals(0, password.code);
+        assertTrue(password.err.startsWith("Warning: the password given with -p "), password.err);
+        assertTrue(password.err.contains("ISO-8859-1") && password.err.contains("UTF-8 locale"), password.err);
+
+        Result value = run(NO_ENV, posix, "encrypt", "-p", PASSWORD, "-v", "caf��");
+        assertEquals(0, value.code);
+        assertTrue(value.err.startsWith("Warning: the value given with -v "), value.err);
+        assertTrue(value.err.contains("encrypt-file"), value.err);
+    }
+
+    @Test
+    void posixDoesNotFlagAsciiOrARealQuestionMark() {
+        Main.ArgumentEncoding posix = Main.ArgumentEncoding.posix("ANSI_X3.4-1968");
+        assertEquals("", run(NO_ENV, posix, "encrypt", "-p", PASSWORD, "-v", "plain").err);
+        // On Unix a '?' is never the damage pattern: it is the user's '?'.
+        assertEquals("", run(env("pw??"), posix, "encrypt", "-v", "what?").err);
+    }
+
+    @Test
+    void aUtf8SystemNeverWarns() {
+        Main.ArgumentEncoding utf8 = Main.ArgumentEncoding.UNICODE;
+        assertEquals("", run(NO_ENV, utf8, "encrypt", "-p", "pw??", "-v", "what?").err);
+        assertEquals("", run(env("päss🔐"), utf8, "encrypt", "-v", "café ☕").err);
+    }
+
+    @Test
+    void theRunningJvmIsClassifiedByItsArgumentCharset() {
+        Main.ArgumentEncoding detected = Main.ArgumentEncoding.detect();
+        String jnu = System.getProperty("sun.jnu.encoding", "");
+        boolean utf8 = jnu.replace("-", "").replace("_", "").equalsIgnoreCase("UTF8");
+        boolean windows = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).startsWith("windows");
+        if (utf8 || jnu.isEmpty()) {
+            assertSame(Main.ArgumentEncoding.UNICODE, detected);
+        } else {
+            assertEquals(windows, detected.windows, "windows flag for " + jnu);
+            assertEquals(jnu, detected.name);
+        }
     }
 }

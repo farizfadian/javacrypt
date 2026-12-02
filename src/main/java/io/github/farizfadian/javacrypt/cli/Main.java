@@ -100,6 +100,8 @@ public final class Main {
             "  On Windows, Java receives its arguments in the system code page: characters outside it",
             "  are lost before javacrypt sees them. For such a password use JAVACRYPT_PASSWORD, and for",
             "  such values use encrypt-file and decrypt-file.",
+            "  On Linux and macOS, use a UTF-8 locale (for example LANG=C.UTF-8): with another locale",
+            "  Java decodes arguments and environment variables wrongly.",
             "",
             "An idea from Fariz (github.com/farizfadian) and made with love by Claude AI (claude.ai)",
             "");
@@ -123,22 +125,33 @@ public final class Main {
     }
 
     /**
-     * How this JVM received its arguments and environment. On a system whose encoding for them is
-     * not Unicode, characters outside that encoding arrive as {@code ?} and cannot be recovered.
+     * How this JVM received its arguments and environment. When that encoding is not Unicode,
+     * characters can be damaged before javacrypt sees them, and cannot be recovered: see
+     * {@code warnAboutLossyInput} for how the damage looks on each platform.
      */
     static final class ArgumentEncoding {
 
         /** Arguments and environment arrive unchanged. */
-        static final ArgumentEncoding UNICODE = new ArgumentEncoding(false, false, "UTF-8");
+        static final ArgumentEncoding UNICODE = new ArgumentEncoding(false, false, "UTF-8", false);
 
         final boolean argumentsLossy;
         final boolean environmentLossy;
         final String name;
+        final boolean windows;
 
-        ArgumentEncoding(boolean argumentsLossy, boolean environmentLossy, String name) {
+        private ArgumentEncoding(boolean argumentsLossy, boolean environmentLossy, String name, boolean windows) {
             this.argumentsLossy = argumentsLossy;
             this.environmentLossy = environmentLossy;
             this.name = name;
+            this.windows = windows;
+        }
+
+        static ArgumentEncoding windows(String codePage) {
+            return new ArgumentEncoding(true, false, codePage, true);
+        }
+
+        static ArgumentEncoding posix(String charset) {
+            return new ArgumentEncoding(true, true, charset, false);
         }
 
         static ArgumentEncoding detect() {
@@ -154,7 +167,7 @@ public final class Main {
                 return UNICODE;
             }
             boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
-            return new ArgumentEncoding(true, !windows, name);
+            return windows ? windows(name) : posix(name);
         }
     }
 
@@ -164,6 +177,18 @@ public final class Main {
     }
 
     static int run(String[] args, Map<String, String> env, PrintStream out, PrintStream err,
+            ArgumentEncoding encoding) {
+        int status = dispatch(args, env, out, err, encoding);
+        // PrintStream never throws: it records a failed write (closed pipe, full disk) and moves on.
+        // checkError() also flushes, so a failure in the last buffered bytes is caught too.
+        if (out.checkError()) {
+            err.print("Error writing output\n");
+            return 1;
+        }
+        return status;
+    }
+
+    private static int dispatch(String[] args, Map<String, String> env, PrintStream out, PrintStream err,
             ArgumentEncoding encoding) {
         if (args.length == 0) {
             err.print(USAGE);
@@ -273,7 +298,9 @@ public final class Main {
                 processFile(options, out, line -> encryptLine(encryptor, line));
                 return 0;
             default:
-                processFile(options, out, encryptor::decryptAllInStringLossy);
+                // Lossy: a value that cannot be decrypted is kept. Only "this runtime cannot decrypt
+                // at all" escapes as an exception, and that ends the command.
+                processFile(options, out, line -> library(() -> encryptor.decryptAllInStringLossy(line)));
                 return 0;
         }
     }
@@ -371,24 +398,57 @@ public final class Main {
 
     // ── arguments the platform may have damaged ───────────────────────────────
 
+    /**
+     * Warns when a password or value may have been damaged before it reached this program. It cannot
+     * be repaired, and it would silently be encrypted (or used as a password) in its damaged form.
+     *
+     * <p>The damage looks different per platform. Windows converts the command line to the ANSI code
+     * page, so a character outside it becomes {@code ?}; the environment is not affected. On Linux and
+     * macOS with a locale that is not UTF-8, the JVM decodes the UTF-8 bytes of the arguments and the
+     * environment with the locale's charset: under ASCII each byte becomes U+FFFD, under Latin-1 the
+     * bytes become other letters. A {@code ?} there is a real one, but any character outside ASCII is
+     * suspect.
+     */
     private static void warnAboutLossyInput(String command, Options options, String password,
             boolean passwordFromArguments, ArgumentEncoding encoding, PrintStream err) {
         boolean passwordLossy = passwordFromArguments ? encoding.argumentsLossy : encoding.environmentLossy;
-        if (passwordLossy && password.indexOf('?') >= 0) {
+        if (passwordLossy && maybeDamaged(password, encoding)) {
             String source = passwordFromArguments ? "the password given with -p" : ENV_PASSWORD;
-            String advice = passwordFromArguments && !encoding.environmentLossy
+            String advice = encoding.windows
                     ? "set " + ENV_PASSWORD + " instead, which is not affected."
-                    : "use a UTF-8 locale.";
-            err.print("Warning: " + source + " contains '?'. This Java runtime receives it as " + encoding.name
-                    + ", and characters outside that encoding arrive as '?'. If the real password has such"
-                    + " characters, " + advice + "\n");
+                    : "run javacrypt with a UTF-8 locale, for example LANG=C.UTF-8.";
+            err.print("Warning: " + source + " " + damageExplanation(encoding) + " If the real password has"
+                    + " such characters, " + advice + "\n");
         }
         // Only a plaintext can be damaged: the value of decrypt is base64.
-        if (command.equals("encrypt") && encoding.argumentsLossy && options.value.indexOf('?') >= 0) {
-            err.print("Warning: the value given with -v contains '?'. This Java runtime receives arguments as "
-                    + encoding.name + ", and characters outside that encoding arrive as '?'. If the real value"
-                    + " has such characters, put it in a UTF-8 file and use encrypt-file.\n");
+        if (command.equals("encrypt") && encoding.argumentsLossy && maybeDamaged(options.value, encoding)) {
+            String advice = encoding.windows
+                    ? "put it in a UTF-8 file and use encrypt-file."
+                    : "run javacrypt with a UTF-8 locale, or put the value in a UTF-8 file and use encrypt-file.";
+            err.print("Warning: the value given with -v " + damageExplanation(encoding) + " If the real value has"
+                    + " such characters, " + advice + "\n");
         }
+    }
+
+    private static boolean maybeDamaged(String text, ArgumentEncoding encoding) {
+        if (encoding.windows) {
+            return text.indexOf('?') >= 0;
+        }
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) > 0x7f) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String damageExplanation(ArgumentEncoding encoding) {
+        if (encoding.windows) {
+            return "contains '?'. Java on Windows receives command-line arguments in the code page "
+                    + encoding.name + ", and characters outside it arrive as '?'.";
+        }
+        return "contains characters outside ASCII, which may have been decoded wrongly: this Java runtime reads"
+                + " arguments and environment variables as " + encoding.name + ", not UTF-8.";
     }
 
     // ── files ─────────────────────────────────────────────────────────────────

@@ -138,7 +138,9 @@ final class Internal {
      *
      * <p>A match that cannot be decrypted stays as it is and the scan continues. When {@code lossy}
      * is false, the last such error is thrown once the whole input has been processed (GoCrypt's
-     * behaviour). The text is assembled by hand: {@code Matcher.appendReplacement} would treat
+     * behaviour). {@link ErrorCode#UNSUPPORTED} is thrown at once in both modes: it means this
+     * runtime cannot decrypt at all, not that one value is bad.
+     * The text is assembled by hand: {@code Matcher.appendReplacement} would treat
      * {@code $} and {@code \} in a decrypted value as group references.
      */
     static String decryptAll(StringEncryptor encryptor, String input, boolean lossy) {
@@ -156,6 +158,10 @@ final class Internal {
             try {
                 out.append(encryptor.decryptPrefixed(match));
             } catch (JavaCryptException e) {
+                if (e.getCode() == ErrorCode.UNSUPPORTED) {
+                    // Not a problem with this value: this runtime cannot decrypt any of them.
+                    throw e;
+                }
                 lastError = e;
                 out.append(match);
             }

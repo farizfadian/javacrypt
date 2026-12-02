@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -43,6 +44,9 @@ class StringEncryptorTest {
             }
             if (encoded.equals("worse")) {
                 throw JavaCryptException.invalidJasyptData();
+            }
+            if (encoded.equals("nojce")) {
+                throw JavaCryptException.unsupported("AES/GCM/NoPadding with a 256-bit key", null);
             }
             return new StringBuilder(encoded).reverse().toString();
         }
@@ -107,6 +111,23 @@ class StringEncryptorTest {
         assertEquals("a=x b=ENC(bad) c=y", enc.decryptAllInStringLossy("a=ENC(x) b=ENC(bad) c=ENC(y)"));
         assertEquals("nothing here", enc.decryptAllInStringLossy("nothing here"));
         assertEquals("ENC(bad)", enc.decryptAllInStringLossy("ENC(bad)"));
+    }
+
+    @Test
+    void aRuntimeThatCannotDecryptAtAllIsNeverSwallowed() {
+        // "Kept verbatim" is for a value that cannot be decrypted. A Java runtime that cannot decrypt
+        // anything (for example AES-256 on an old Java 8 without the unlimited policy) must not turn
+        // a whole file into silent pass-through.
+        Reverse lossy = new Reverse();
+        JavaCryptException e = assertFails(ErrorCode.UNSUPPORTED,
+                () -> lossy.decryptAllInStringLossy("a=ENC(x) b=ENC(nojce) c=ENC(y)"));
+        assertTrue(e.getMessage().contains("256-bit key"), e.getMessage());
+        assertEquals(Arrays.asList("x", "nojce"), lossy.seen, "it stops at the first such failure");
+
+        // The strict variant reports it too, and not a later data error in its place.
+        Reverse strict = new Reverse();
+        assertFails(ErrorCode.UNSUPPORTED, () -> strict.decryptAllInString("a=ENC(nojce) b=ENC(bad)"));
+        assertEquals(Arrays.asList("nojce"), strict.seen);
     }
 
     @Test
