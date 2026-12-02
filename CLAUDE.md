@@ -254,7 +254,7 @@ loader.setToSystemProperties(".env");
 
 ## 🧪 Testing Status
 
-185 unit tests + 5 jar tests. Locally (JDK 25, Windows) 6 are skipped by assumptions; see below.
+193 unit tests + 5 jar tests. Locally (JDK 25, Windows) 6 are skipped by assumptions; see below.
 
 | Suite | Count | Notes |
 |-------|-------|-------|
@@ -262,17 +262,17 @@ loader.setToSystemProperties(".env");
 | `KdfTest` | 4 | published PBKDF2 vectors; agreement with the JDK's PBKDF2 for ASCII and non-ASCII passwords |
 | `EncryptorTest` / `JasyptEncryptorTest` / `JasyptStrongEncryptorTest` | 25 / 19 / 22 | shared `EncryptorContract` + format-specific: tamper, truncate, wrong password, bad base64, non-UTF-8 plaintext, threads |
 | `InternalTest` | 4 | provider failures: `UNSUPPORTED` vs `DECRYPTION_FAILED` |
-| `StringEncryptorTest`, `JavaCryptTest` | 13, 4 | the `ENC(...)` helpers (port of RustCrypt's `prefix.rs` tests), `$` and `\` in plaintext |
+| `StringEncryptorTest`, `JavaCryptTest` | 14, 4 | the `ENC(...)` helpers (port of RustCrypt's `prefix.rs` tests), `$` and `\` in plaintext, `UNSUPPORTED` never swallowed |
 | `JasyptInteropTest` | 9 | real Jasypt 1.9.3, both directions; what Jasypt cannot read |
 | `ConfigLoaderTest` | 20 | env, YAML, properties, system properties, BOM/CRLF, non-UTF-8 files |
 | `JsonRecipeTest` | 3 | the README's JSON recipe |
-| `cli.MainTest` | 32 | in-process; a port of RustCrypt's `tests/cli.rs` plus JVM-specific cases |
-| `cli.MainProcessTest` | 8 | real child JVMs: bytes on stdout, default charset variants, non-ASCII args and env |
+| `cli.MainTest` | 38 | in-process; a port of RustCrypt's `tests/cli.rs` plus JVM-specific cases: damaged-argument warnings (Windows and POSIX), failed stdout writes, help text claims |
+| `cli.MainProcessTest` | 9 | real child JVMs: bytes on stdout, default charset variants, non-ASCII args and env, `crypto.policy=limited` |
 | `CrossLanguageCliTest` | 4 | live against `gocrypt-cli` and `rustcrypt`; skipped unless `GOCRYPT_CLI` / `RUSTCRYPT_CLI` are set |
 | `RuntimeVersionTest` | 1 | fails if tests run on another Java major than `JAVACRYPT_EXPECT_JAVA` (CI sets it) |
 | `cli.JarIT` (failsafe) | 5 | `java -jar` on the packaged jar; manifest; every class is class-file version 52 |
 
-### What CI proves (run 44445171812, commit 8c45e3c, 2026-11-19: 22/22 jobs green)
+### What CI proves (every push to main; a release tag requires a green run for its commit)
 
 - **Java 8, 11, 17, 21, 25 × Linux, Windows, macOS** (15 cells): jar built with JDK 25, tests run on the cell's JVM.
 - **Cross-language** on all three OS: released `gocrypt-cli` v1.0.0 and `rustcrypt` v1.0.0, sha256 checked, 3 modes, both directions, ASCII and non-ASCII password. A missing binary fails the job (`JAVACRYPT_REQUIRE_CLIS`).
@@ -296,7 +296,7 @@ loader.setToSystemProperties(".env");
 - The interactive-console branch of the CLI's output charset (console charset instead of UTF-8) has no automated test.
 - Java 22, 23, 24: not in the matrix.
 - The example inside a running Quarkus application, and native images.
-- The `publish` job of `release.yml` (signing, Central upload): never run, the secrets do not exist yet.
+- `release.yml` on a real tag: the rehearsal proved build, signing and keyserver with the real secrets, but the tag checks, `gh release create` and the Central upload have never run.
 
 ---
 
@@ -307,7 +307,11 @@ loader.setToSystemProperties(".env");
 3. **Redirected stdout is not UTF-8 by default** on Windows, even on JDK 25 (`stdout.encoding` is the native code page). The CLI creates its own `PrintStream`.
 4. **Jasypt + non-ASCII password** works on Java 25 only (of 8, 11, 17, 21, 25), and Jasypt **normalizes passwords to NFC** while the family uses the bytes as given.
 5. **Tests that pass on first run prove little.** The non-ASCII vectors were checked by mutation (ISO-8859-1 password bytes made exactly those fail); the stdout tests by mutating the charset; the example by removing its service file.
-6. **CI flake seen once:** Maven Central answered HTTP 429 when all jobs started with cold caches (after the set of `pom.xml` files changed). Re-running the failed job was enough.
+6. **CI flakes seen (network, not code):** Maven Central answered HTTP 429 when all jobs started with cold caches (after the set of `pom.xml` files changed); and on 2026-12-03, during a period when GitHub runners were picked up slowly, the Maven Wrapper's `wget` of the Maven 3.9.16 distribution failed once in the release rehearsal while the same download worked in 14 CI jobs. Re-running the failed job is enough. In the release workflow such a failure stops the `check` job before anything is created or uploaded.
+7. **Linux/macOS arguments are lossy too, but differently.** With a non-UTF-8 locale (unset `LANG` in containers, cron, systemd) the JVM decodes the UTF-8 bytes of arguments *and* the environment with the locale's charset: U+FFFD under ASCII, wrong letters under Latin-1, never `?`. The CLI flags any non-ASCII character there and advises `LANG=C.UTF-8`.
+8. **"Lossy" must not hide a broken runtime.** `decryptAllInStringLossy` keeps values that cannot be decrypted, but rethrows `UNSUPPORTED` (e.g. AES-256 under `crypto.policy=limited`); otherwise `decrypt-file` printed ciphertext and exited 0.
+9. **`PrintStream` never throws.** A failed write to stdout (closed pipe, full disk) is only visible through `checkError()`; the CLI checks it and exits 1.
+10. **Pre-release review (2026-12-03):** a fresh reviewer read the whole branch and ran 95,000+ differential cases against GoCrypt (decrypt, helpers, loaders, `encrypt-file`/`decrypt-file`): no byte or acceptance difference. Its three Important findings and two re-graded Minor ones are fixed (commits 155b6f5, 304046f, 756c20b); the remaining Minor ones are listed under Known Issues.
 
 ---
 
@@ -328,6 +332,7 @@ loader.setToSystemProperties(".env");
 5. `loadYaml` is a flat `key: value` parser (GoCrypt parity); there is no JSON loader.
 6. `encrypt-file` does not trim around `=` (GoCrypt parity): `KEY = value` encrypts `" value"`.
 7. GoCrypt's PKCS padding check accepts a pad byte of 0 (returns the garbage); Java rejects it. Only reachable with a wrong password.
+8. Open from the pre-release review (Minor, deferred): `saltSize` has no upper bound (a value near `Integer.MAX_VALUE` gives `OutOfMemoryError` on decrypt); lone surrogates are encoded leniently as `?`; the `String` path overloads of `ConfigLoader` can throw `InvalidPathException`; `Kdf` does not catch `ProviderException`; the `ENC(` scan is quadratic on hostile input; `Internal` holds invisible whitespace as raw literals instead of `\u` escapes; the GitHub Release is public before the Central Publish; `-o` is not written atomically on I/O errors; option parsing is stricter than gocrypt-cli (`-password`, `--jasypt=false`).
 
 ---
 
@@ -335,18 +340,20 @@ loader.setToSystemProperties(".env");
 
 | Item | Status |
 |------|--------|
-| Published | ⏳ **No.** Not tagged, not on Maven Central, no GitHub Release (as of 2026-11-19) |
+| Published | ⏳ **No.** Not tagged, not on Maven Central, no GitHub Release (as of 2026-12-03). Waiting for the owner's go-ahead |
 | Coordinates | `io.github.farizfadian:javacrypt:1.0.0` |
 | CI | ✅ GitHub Actions: 15-cell test matrix, cross-language, lint, example, audit |
-| Release | ⏳ `release.yml` is written but its `publish` job has never run |
-| Secrets needed | `CENTRAL_TOKEN_USERNAME`, `CENTRAL_TOKEN_PASSWORD`, `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE` (none set yet) |
+| Central account | ✅ Sonatype Central Portal, signed in with GitHub `farizfadian` (2026-12-03); namespace `io.github.farizfadian` **Verified**. Free plan: 7 releases / 1,000 files / 80 MB per month per account |
+| Secrets | ✅ `CENTRAL_TOKEN_USERNAME`, `CENTRAL_TOKEN_PASSWORD` (user token `javacrypt-github-actions`, no expiry), `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE` (key `12E986BB7A44E0E8`, RSA 4096, primary only, no expiry, on keyserver.ubuntu.com and keys.openpgp.org) — set 2026-12-03. The owner keeps the originals and a guide outside this repository |
+| Release rehearsal | ✅ run 46975877976 on 756c20b (2026-12-03): build, signing with the real key, signed jars byte-identical to the tested ones, signatures verify, key found on the keyserver. Upload skipped (rehearsal) |
+| Never run yet | the tag checks (tag = POM version, green CI for the commit), `gh release create`, and the Central `deploy` |
 | Cross-language tested | ✅ GoCrypt and RustCrypt (automated), Java Jasypt 1.9.3 (automated), PyCrypt and NodeCrypt (by hand, once) |
 
 ### How to release (only on the owner's explicit go-ahead: a Central release can never be deleted)
 
-1. One-time setup: Sonatype Central Portal account, verified namespace `io.github.farizfadian`, a user token, a GPG key whose public half is on `keyserver.ubuntu.com` or `keys.openpgp.org`, and the four repository secrets.
-2. Rehearse: Actions → Release → "Run workflow". It builds, signs, verifies the signatures and checks the keyserver, without creating a release or uploading.
-3. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [1.0.0] - YYYY-MM-DD` (the workflow refuses a tag without it) and commit.
+1. One-time setup (✅ done 2026-12-03): Sonatype Central Portal account, verified namespace `io.github.farizfadian`, a user token, a GPG key whose public half is on `keyserver.ubuntu.com` or `keys.openpgp.org`, and the four repository secrets. Setting GitHub secrets is refused to Claude by the auto-mode classifier: the owner runs a prepared script or `gh secret set NAME < file` himself.
+2. Rehearse after any secret change: Actions → Release → "Run workflow". It builds, signs, verifies the signatures and checks the keyserver, without creating a release or uploading.
+3. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [1.0.0] - YYYY-MM-DD` (the workflow refuses a tag without it), commit, push, and wait until CI is green for that commit (the workflow refuses the tag otherwise).
 4. Tag and push:
    ```bash
    git tag v1.0.0
