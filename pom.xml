@@ -10,9 +10,10 @@
   <packaging>jar</packaging>
 
   <name>JavaCrypt</name>
-  <description>Jasypt-like ENC(...) encryption for Java configuration. Reads and writes the three formats of the
-    GoCrypt family (AES-256-GCM, PBEWithMD5AndDES, and the family's AES-256-CBC layout), so one encrypted config
-    file works in Java, Go, Python, Node.js, PHP and Rust. Zero dependencies, Java 8+.</description>
+  <description>Jasypt-like ENC(...) encryption for Java configuration. Implements the three formats of the
+    GoCrypt family (AES-256-GCM, PBEWithMD5AndDES, and the family's AES-256-CBC layout), tested byte for byte
+    against GoCrypt, so encrypted config values can be shared with services in other languages. Zero
+    dependencies, Java 8+.</description>
   <url>https://github.com/farizfadian/javacrypt</url>
   <inceptionYear>2026</inceptionYear>
 

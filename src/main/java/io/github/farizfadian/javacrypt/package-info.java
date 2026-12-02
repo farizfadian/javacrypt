@@ -1,9 +1,10 @@
 /**
  * Jasypt-like {@code ENC(...)} encryption for configuration values, compatible across languages.
  *
- * <p>JavaCrypt is the Java member of a family of libraries (GoCrypt, PyCrypt, NodeCrypt, PHPCrypt,
- * RustCrypt) that share one wire format, so the same encrypted config file can be read from every
- * language. It has no dependencies and runs on Java 8 and later.
+ * <p>JavaCrypt is the Java member of the GoCrypt family of libraries, which share one set of wire
+ * formats so that an encrypted config file can be read from several languages. GoCrypt is the
+ * reference implementation; JavaCrypt is tested byte for byte against it and with the released
+ * RustCrypt command line. It has no dependencies and runs on Java 8 and later.
  *
  * <pre>{@code
  * Encryptor enc = new Encryptor(System.getenv("JAVACRYPT_PASSWORD"));
@@ -17,8 +18,8 @@
  * encryptor, password and parameters.
  *
  * <table>
- *   <caption>Which implementation reads which format</caption>
- *   <tr><th>Class</th><th>Algorithm</th><th>Rest of the family</th><th>Java Jasypt</th></tr>
+ *   <caption>Which format each encryptor uses, and whether Java Jasypt reads it</caption>
+ *   <tr><th>Class</th><th>Algorithm</th><th>GoCrypt family format</th><th>Java Jasypt</th></tr>
  *   <tr><td>{@link io.github.farizfadian.javacrypt.Encryptor}</td>
  *       <td>AES-256-GCM, PBKDF2-HMAC-SHA256</td><td>yes</td><td>no</td></tr>
  *   <tr><td>{@link io.github.farizfadian.javacrypt.JasyptEncryptor}</td>

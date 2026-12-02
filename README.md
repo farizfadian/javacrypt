@@ -20,11 +20,16 @@ them**: `PBEWithMD5AndDES`, which is DES with MD5 and has no integrity check.
 
 JavaCrypt reads and writes all three, including the family's default, authenticated AES-256-GCM.
 
-| Mode | Algorithm | Go · Python · Node.js · PHP · Rust | Java Jasypt | **JavaCrypt** |
+| Mode | Algorithm | GoCrypt family format | Java Jasypt | **JavaCrypt** |
 |------|-----------|:---:|:---:|:---:|
 | default | AES-256-GCM | ✅ | ❌ | ✅ |
 | `--jasypt` | PBEWithMD5AndDES | ✅ | ✅ | ✅ |
 | `--jasypt-strong` | AES-256-CBC (family layout) | ✅ | ❌ | ✅ |
+
+What "✅" for JavaCrypt is based on, member by member, is listed under
+[Cross-Language Compatibility](#-cross-language-compatibility): automated tests against GoCrypt,
+RustCrypt and Jasypt 1.9.3, a one-off manual check with PyCrypt and NodeCrypt, and no run with
+PHPCrypt yet.
 
 It provides:
 
@@ -322,8 +327,12 @@ The exit status is 0 on success and 1 on any error; errors go to stderr.
   example Cp1252). Characters outside it arrive as `?`, before JavaCrypt sees them, and cannot be
   recovered. For such a password use `JAVACRYPT_PASSWORD`, and for such values use `encrypt-file`
   and `decrypt-file`; both carry any character. JavaCrypt prints a warning when `-p` or `-v`
-  contains a `?` on such a system. On Linux and macOS with a UTF-8 locale, arguments are not
-  affected.
+  contains a `?` on such a system.
+- **Linux and macOS:** use a UTF-8 locale (for example `LANG=C.UTF-8`). With another locale, which
+  is common in containers, cron and systemd services where `LANG` is not set, Java decodes both
+  arguments and environment variables with that locale's charset, and characters outside ASCII
+  arrive damaged. JavaCrypt warns when `-p`, `-v` or `JAVACRYPT_PASSWORD` contains such characters
+  on such a system. With a UTF-8 locale nothing is affected.
 
 ---
 

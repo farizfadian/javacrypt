@@ -7,8 +7,9 @@ import javax.crypto.spec.IvParameterSpec;
  * {@code PBEWithMD5AndDES}, the default algorithm of Java Jasypt.
  *
  * <p>This is the one mode that <strong>Java Jasypt itself can read</strong>
- * ({@code StandardPBEStringEncryptor} with its default settings), and every member of the family
- * reads it too. Use it when a value is shared with an application that uses real Jasypt.
+ * ({@code StandardPBEStringEncryptor} with its default settings; tested with Jasypt 1.9.3 in both
+ * directions), and it is the family's {@code --jasypt} mode (tested against GoCrypt and RustCrypt).
+ * Use it when a value is shared with an application that uses real Jasypt.
  *
  * <p><strong>MD5 and DES are weak.</strong> There is also no integrity check: decrypting with a
  * wrong password usually fails, but can occasionally return garbage instead. Prefer

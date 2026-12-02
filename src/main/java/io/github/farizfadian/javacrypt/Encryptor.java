@@ -7,7 +7,8 @@ import javax.crypto.spec.GCMParameterSpec;
  * AES-256-GCM with a key derived by PBKDF2-HMAC-SHA256: the family's default mode.
  *
  * <p>This is authenticated encryption: a wrong password or a changed value is always detected.
- * Every member of the family reads it (GoCrypt, PyCrypt 1.0.1+, NodeCrypt, PHPCrypt, RustCrypt).
+ * The format is the one GoCrypt, the family's reference implementation, writes; JavaCrypt is tested
+ * byte for byte against GoCrypt and with the released RustCrypt command line.
  * <strong>Java Jasypt cannot read it</strong>; use {@link JasyptEncryptor} for values that Jasypt
  * itself must read.
  *

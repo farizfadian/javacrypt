@@ -9,7 +9,8 @@ import javax.crypto.spec.IvParameterSpec;
  * <p><strong>This is a family format. Java Jasypt cannot read it</strong>, even though the family
  * names it after Jasypt's {@code PBEWithHmacSHA256AndAES_256}: real Jasypt stores a random IV after
  * the salt ({@code salt || iv || ciphertext}), while the family derives the IV from the password.
- * GoCrypt, PyCrypt, NodeCrypt, PHPCrypt and RustCrypt all read and write the layout below.
+ * The layout below is the one GoCrypt, the family's reference implementation, writes; JavaCrypt is
+ * tested byte for byte against GoCrypt and with the released RustCrypt command line.
  *
  * <p>There is no integrity check: decrypting with a wrong password usually fails, but can
  * occasionally return garbage instead. Prefer {@link Encryptor} for new values.

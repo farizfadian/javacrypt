@@ -310,6 +310,18 @@ class MainTest {
     }
 
     @Test
+    void helpClaimsOnlyWhatWasTested() {
+        // The help text ships inside the jar and cannot be corrected after a release. It may name
+        // the implementations JavaCrypt is tested against automatically, and no others.
+        String help = run("help").out;
+        assertTrue(help.contains("GoCrypt") && help.contains("RustCrypt"), help);
+        for (String untested : new String[] {"PHPCrypt", "PyCrypt", "NodeCrypt"}) {
+            assertFalse(help.contains(untested), "help must not claim " + untested + ":\n" + help);
+        }
+        assertTrue(help.contains("Not Java Jasypt"), help);
+    }
+
+    @Test
     void noArgsPrintsUsageAndFails() {
         Result result = run().fails();
         assertTrue(result.err.contains("Usage:"), result.err);
