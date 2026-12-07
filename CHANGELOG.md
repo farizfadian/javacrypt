@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
 First release. JavaCrypt is the Java member of the GoCrypt family: it implements the family's three
 `ENC(...)` formats byte for byte with GoCrypt, the reference implementation.
 
@@ -38,4 +40,5 @@ First release. JavaCrypt is the Java member of the GoCrypt family: it implements
 - PyCrypt 1.0.1 and NodeCrypt 1.0.1 were checked once by hand (three modes, both directions, ASCII
   values). PHPCrypt has not been run.
 
-[Unreleased]: https://github.com/farizfadian/javacrypt/commits/main
+[Unreleased]: https://github.com/farizfadian/javacrypt/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/farizfadian/javacrypt/releases/tag/v1.0.0
