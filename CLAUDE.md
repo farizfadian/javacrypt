@@ -340,7 +340,7 @@ loader.setToSystemProperties(".env");
 
 | Item | Status |
 |------|--------|
-| Published | ✅ **v1.0.0 on Maven Central** (2026-12-08): deployment `c895e041-b51d-4448-a66b-b7498c1b4423` PUBLISHED, served by repo1.maven.org about 14 minutes after Publish. Tag v1.0.0 on 13b27a0 (CI run 47918440034 green 22/22), release run 47919037633, GitHub Release with the jar, sources, javadoc and `checksums.txt` |
+| Published | ✅ **v1.0.0 on Maven Central** (2026-12-08 in WIB, UTC+7; in UTC the tag, GitHub Release and Central files are from 2026-12-07 21:06–21:27): deployment `c895e041-b51d-4448-a66b-b7498c1b4423` PUBLISHED, served by repo1.maven.org about 14 minutes after Publish. Tag v1.0.0 on 13b27a0 (CI run 47918440034 green 22/22), release run 47919037633, GitHub Release with the jar, sources, javadoc and `checksums.txt` |
 | Verified after publishing | jar, sources and javadoc from repo1.maven.org byte-identical to the GitHub Release assets; `.asc` verifies with key `12E986BB7A44E0E8`; an empty local Maven repository resolves `io.github.farizfadian:javacrypt:1.0.0` with no other dependency, and the jar runs |
 | Coordinates | `io.github.farizfadian:javacrypt:1.0.0` |
 | CI | ✅ GitHub Actions: 15-cell test matrix, cross-language, lint, example, audit |
