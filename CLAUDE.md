@@ -20,7 +20,7 @@ Language    : Java 8 bytecode, built with JDK 17+ (CI builds with JDK 25)
 License     : MIT
 Dependencies: ZERO (only the JDK). Test scope: JUnit Jupiter 5.14, Gson, Jasypt 1.9.3
 Created     : November 2026
-Status      : ✅ v1.0.0 TAGGED & ON GITHUB RELEASES (2026-12-08)   ⏳ Central deployment validated, Publish pending
+Status      : ✅ PUBLISHED v1.0.0 on Maven Central and GitHub Releases (2026-12-08)
 Registry    : Maven Central (Sonatype Central Portal), see "Publish & Release Status"
 Release     : GitHub Actions on tag push (v*); the Central upload waits for a manual Publish
 ```
@@ -296,7 +296,7 @@ loader.setToSystemProperties(".env");
 - The interactive-console branch of the CLI's output charset (console charset instead of UTF-8) has no automated test.
 - Java 22, 23, 24: not in the matrix.
 - The example inside a running Quarkus application, and native images.
-- Resolving `io.github.farizfadian:javacrypt:1.0.0` from Maven Central in a fresh project: possible only after the owner presses Publish.
+- Gradle resolution of the published artifact (only Maven's was tried); the search page central.sonatype.com/artifact/... may lag behind repo1.
 
 ---
 
@@ -340,7 +340,8 @@ loader.setToSystemProperties(".env");
 
 | Item | Status |
 |------|--------|
-| Published | 🟡 **v1.0.0 tagged 2026-12-08** on 13b27a0 (CI run 47918440034 green 22/22). GitHub Release live with the jar, sources, javadoc and `checksums.txt`. Maven Central: deployment `c895e041-b51d-4448-a66b-b7498c1b4423` **validated, waiting for the owner to press Publish** (release run 47919037633) |
+| Published | ✅ **v1.0.0 on Maven Central** (2026-12-08): deployment `c895e041-b51d-4448-a66b-b7498c1b4423` PUBLISHED, served by repo1.maven.org about 14 minutes after Publish. Tag v1.0.0 on 13b27a0 (CI run 47918440034 green 22/22), release run 47919037633, GitHub Release with the jar, sources, javadoc and `checksums.txt` |
+| Verified after publishing | jar, sources and javadoc from repo1.maven.org byte-identical to the GitHub Release assets; `.asc` verifies with key `12E986BB7A44E0E8`; an empty local Maven repository resolves `io.github.farizfadian:javacrypt:1.0.0` with no other dependency, and the jar runs |
 | Coordinates | `io.github.farizfadian:javacrypt:1.0.0` |
 | CI | ✅ GitHub Actions: 15-cell test matrix, cross-language, lint, example, audit |
 | Central account | ✅ Sonatype Central Portal, signed in with GitHub `farizfadian` (2026-12-03); namespace `io.github.farizfadian` **Verified**. Free plan: 7 releases / 1,000 files / 80 MB per month per account |
@@ -359,7 +360,7 @@ loader.setToSystemProperties(".env");
    git tag v1.0.0
    git push origin v1.0.0
    ```
-5. The workflow creates the GitHub Release (jar, sources, javadoc, `checksums.txt`) and uploads to the Central Portal. `autoPublish` is `false`: review the validated deployment at <https://central.sonatype.com/publishing/deployments> and press **Publish** (or **Drop**).
+5. The workflow creates the GitHub Release (jar, sources, javadoc, `checksums.txt`) and uploads to the Central Portal. `autoPublish` is `false`: review the validated deployment at <https://central.sonatype.com/publishing/deployments> and press **Publish** (or **Drop**). The Publish dialog requires ticking "I understand that this artifact version cannot be deleted". Status goes VALIDATED → PUBLISHING → PUBLISHED; for 1.0.0, repo1.maven.org served the files about 14 minutes after Publish. Only press Publish (or let Claude press it through Playwright) on the owner's explicit confirmation for that version.
 6. For the next version: bump `<version>` and `project.build.outputTimestamp` in `pom.xml`, and the versions in README and the example.
 
 ---
