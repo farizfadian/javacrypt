@@ -20,7 +20,7 @@ Language    : Java 8 bytecode, built with JDK 17+ (CI builds with JDK 25)
 License     : MIT
 Dependencies: ZERO (only the JDK). Test scope: JUnit Jupiter 5.14, Gson, Jasypt 1.9.3
 Created     : November 2026
-Status      : ✅ IMPLEMENTED & TESTED (v1.0.0)   ⏳ NOT YET TAGGED, NOT YET ON MAVEN CENTRAL
+Status      : ✅ v1.0.0 TAGGED & ON GITHUB RELEASES (2026-12-08)   ⏳ Central deployment validated, Publish pending
 Registry    : Maven Central (Sonatype Central Portal), see "Publish & Release Status"
 Release     : GitHub Actions on tag push (v*); the Central upload waits for a manual Publish
 ```
@@ -296,7 +296,7 @@ loader.setToSystemProperties(".env");
 - The interactive-console branch of the CLI's output charset (console charset instead of UTF-8) has no automated test.
 - Java 22, 23, 24: not in the matrix.
 - The example inside a running Quarkus application, and native images.
-- `release.yml` on a real tag: the rehearsal proved build, signing and keyserver with the real secrets, but the tag checks, `gh release create` and the Central upload have never run.
+- Resolving `io.github.farizfadian:javacrypt:1.0.0` from Maven Central in a fresh project: possible only after the owner presses Publish.
 
 ---
 
@@ -340,13 +340,13 @@ loader.setToSystemProperties(".env");
 
 | Item | Status |
 |------|--------|
-| Published | ⏳ **No.** Not tagged, not on Maven Central, no GitHub Release (as of 2026-12-03). Waiting for the owner's go-ahead |
+| Published | 🟡 **v1.0.0 tagged 2026-12-08** on 13b27a0 (CI run 47918440034 green 22/22). GitHub Release live with the jar, sources, javadoc and `checksums.txt`. Maven Central: deployment `c895e041-b51d-4448-a66b-b7498c1b4423` **validated, waiting for the owner to press Publish** (release run 47919037633) |
 | Coordinates | `io.github.farizfadian:javacrypt:1.0.0` |
 | CI | ✅ GitHub Actions: 15-cell test matrix, cross-language, lint, example, audit |
 | Central account | ✅ Sonatype Central Portal, signed in with GitHub `farizfadian` (2026-12-03); namespace `io.github.farizfadian` **Verified**. Free plan: 7 releases / 1,000 files / 80 MB per month per account |
 | Secrets | ✅ `CENTRAL_TOKEN_USERNAME`, `CENTRAL_TOKEN_PASSWORD` (user token `javacrypt-github-actions`, no expiry), `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE` (key `12E986BB7A44E0E8`, RSA 4096, primary only, no expiry, on keyserver.ubuntu.com and keys.openpgp.org) — set 2026-12-03. The owner keeps the originals and a guide outside this repository |
 | Release rehearsal | ✅ run 46975877976 on 756c20b (2026-12-03): build, signing with the real key, signed jars byte-identical to the tested ones, signatures verify, key found on the keyserver. Upload skipped (rehearsal) |
-| Never run yet | the tag checks (tag = POM version, green CI for the commit), `gh release create`, and the Central `deploy` |
+| First real release | ✅ run 47919037633 for tag v1.0.0: tag checks (tag = POM version, green CI for the commit, dated CHANGELOG), `gh release create` and the Central `deploy` all passed. The released jar and sources jar are byte-identical to a local build of 13b27a0; the javadoc jar differs only when built with another JDK version (its HTML records the generator) |
 | Cross-language tested | ✅ GoCrypt and RustCrypt (automated), Java Jasypt 1.9.3 (automated), PyCrypt and NodeCrypt (by hand, once) |
 
 ### How to release (only on the owner's explicit go-ahead: a Central release can never be deleted)
