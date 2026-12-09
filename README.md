@@ -27,9 +27,9 @@ JavaCrypt reads and writes all three, including the family's default, authentica
 | `--jasypt-strong` | AES-256-CBC (family layout) | ✅ | ❌ | ✅ |
 
 What "✅" for JavaCrypt is based on, member by member, is listed under
-[Cross-Language Compatibility](#-cross-language-compatibility): automated tests against GoCrypt,
-RustCrypt and Jasypt 1.9.3, a one-off manual check with PyCrypt and NodeCrypt, and no run with
-PHPCrypt yet.
+[Cross-Language Compatibility](#-cross-language-compatibility): automated tests here against
+GoCrypt, RustCrypt and Jasypt 1.9.3, automated tests in PHPCrypt's CI against the released
+JavaCrypt jar, and a one-off manual check with PyCrypt and NodeCrypt.
 
 It provides:
 
@@ -348,9 +348,9 @@ The exit status is 0 on success and 1 on any error; errors go to stderr.
 | **Java Jasypt 1.9.3** | `JasyptEncryptor` ↔ `StandardPBEStringEncryptor` (`PBEWithMD5AndDES`), both directions, default and custom iterations | ✅ on Java 8, 11, 17, 21, 25 |
 | **Java Jasypt 1.9.3**, non-ASCII password | same, with `pässwörd-🔐` | ✅ on Java 25. On Java 8 to 21 Jasypt itself cannot use such a password, see below |
 | **PyCrypt 1.0.1**, **NodeCrypt 1.0.1** (CLIs) | Round trips with the JavaCrypt CLI, three modes, both directions, ASCII values | ✅ run once by hand on Windows (2026-11-19), not automated |
-| **PHPCrypt** | | not run |
+| **PHPCrypt** (its CI, from commit `e57ef6e`) | Live round trips against the released `javacrypt-1.0.0.jar` (pinned by SHA-256), three modes, both directions: ASCII, punctuation, 200 characters, non-ASCII text with emoji, non-ASCII password | ✅ on Linux (PHP 8.3, Java 25), on every push to PHPCrypt |
 
-The first five rows run in CI on every push.
+The first five rows run in this repository's CI on every push.
 
 ### Example: encrypt in Go, decrypt in Java
 

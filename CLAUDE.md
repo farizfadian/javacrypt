@@ -291,7 +291,7 @@ loader.setToSystemProperties(".env");
 
 ### Not verified
 
-- PHPCrypt: never run (same format as GoCrypt by its code; no PHP was available).
+- PHPCrypt is tested against JavaCrypt only in PHPCrypt's own CI (since its commit e57ef6e: `LiveInteropTest`, the released 1.0.0 jar pinned by SHA-256, 3 modes × both directions × 5 cases incl. non-ASCII, Linux, `--fail-on-skipped`; first green run 47924826491). Not in this repository's CI. By hand on Windows the non-ASCII cases pass only through `JAVACRYPT_PASSWORD` and UTF-8 files, as Finding 2 predicts.
 - PyCrypt 1.0.1 and NodeCrypt 1.0.1: round trips with the JavaCrypt CLI were run once by hand on Windows (2026-11-19), three modes, both directions, ASCII values. Not automated.
 - The interactive-console branch of the CLI's output charset (console charset instead of UTF-8) has no automated test.
 - Java 22, 23, 24: not in the matrix.
@@ -348,7 +348,7 @@ loader.setToSystemProperties(".env");
 | Secrets | ✅ `CENTRAL_TOKEN_USERNAME`, `CENTRAL_TOKEN_PASSWORD` (user token `javacrypt-github-actions`, no expiry), `GPG_PRIVATE_KEY`, `GPG_PASSPHRASE` (key `12E986BB7A44E0E8`, RSA 4096, primary only, no expiry, on keyserver.ubuntu.com and keys.openpgp.org) — set 2026-12-03. The owner keeps the originals and a guide outside this repository |
 | Release rehearsal | ✅ run 46975877976 on 756c20b (2026-12-03): build, signing with the real key, signed jars byte-identical to the tested ones, signatures verify, key found on the keyserver. Upload skipped (rehearsal) |
 | First real release | ✅ run 47919037633 for tag v1.0.0: tag checks (tag = POM version, green CI for the commit, dated CHANGELOG), `gh release create` and the Central `deploy` all passed. The released jar and sources jar are byte-identical to a local build of 13b27a0; the javadoc jar differs only when built with another JDK version (its HTML records the generator) |
-| Cross-language tested | ✅ GoCrypt and RustCrypt (automated), Java Jasypt 1.9.3 (automated), PyCrypt and NodeCrypt (by hand, once) |
+| Cross-language tested | ✅ GoCrypt and RustCrypt (automated), Java Jasypt 1.9.3 (automated), PHPCrypt (automated in PHPCrypt's CI), PyCrypt and NodeCrypt (by hand, once) |
 
 ### How to release (only on the owner's explicit go-ahead: a Central release can never be deleted)
 
