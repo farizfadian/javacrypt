@@ -275,7 +275,7 @@ loader.setToSystemProperties(".env");
 ### What CI proves (every push to main; a release tag requires a green run for its commit)
 
 - **Java 8, 11, 17, 21, 25 × Linux, Windows, macOS** (15 cells): jar built with JDK 25, tests run on the cell's JVM.
-- **Cross-language** on all three OS: released `gocrypt-cli` v1.0.0 and `rustcrypt` v1.0.0, sha256 checked, 3 modes, both directions, ASCII and non-ASCII password. A missing binary fails the job (`JAVACRYPT_REQUIRE_CLIS`).
+- **Cross-language** on all three OS: released `gocrypt-cli` v1.0.1 and `rustcrypt` v1.0.1 (v1.0.0 until 2026-12-10; no wire-format change), sha256 checked, 3 modes, both directions, ASCII and non-ASCII password. A missing binary fails the job (`JAVACRYPT_REQUIRE_CLIS`).
 - **Lint**: javadoc and compiler warnings as errors; a second build gives byte-identical jars.
 - **Example**: SmallRye Config 4.2.2 and 3.18.3.
 - **Audit**: osv-scanner over the test dependencies.

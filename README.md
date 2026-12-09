@@ -343,8 +343,8 @@ The exit status is 0 on success and 1 on any error; errors go to stderr.
 | Against | What | Result |
 |---------|------|--------|
 | **GoCrypt v1.0.0** (golden vectors) | Fixed-salt output of all three modes compared byte for byte; every value GoCrypt wrote is decrypted. An ASCII password and a non-ASCII one (`pässwörd-🔐`). | ✅ on Java 8, 11, 17, 21, 25 × Linux, Windows, macOS |
-| **`gocrypt-cli` v1.0.0** (released binary) | Live round trips, three modes, both directions, both passwords | ✅ Linux, Windows, macOS (Java 25) |
-| **`rustcrypt` v1.0.0** (released binary) | Live round trips, three modes, both directions, both passwords | ✅ Linux, Windows, macOS (Java 25) |
+| **`gocrypt-cli` v1.0.1** (released binary) | Live round trips, three modes, both directions, both passwords | ✅ Linux, Windows, macOS (Java 25) |
+| **`rustcrypt` v1.0.1** (released binary) | Live round trips, three modes, both directions, both passwords | ✅ Linux, Windows, macOS (Java 25) |
 | **Java Jasypt 1.9.3** | `JasyptEncryptor` ↔ `StandardPBEStringEncryptor` (`PBEWithMD5AndDES`), both directions, default and custom iterations | ✅ on Java 8, 11, 17, 21, 25 |
 | **Java Jasypt 1.9.3**, non-ASCII password | same, with `pässwörd-🔐` | ✅ on Java 25. On Java 8 to 21 Jasypt itself cannot use such a password, see below |
 | **PyCrypt 1.0.1**, **NodeCrypt 1.0.1** (CLIs) | Round trips with the JavaCrypt CLI, three modes, both directions, ASCII values | ✅ run once by hand on Windows (2026-11-19); now covered by the family matrix below |

@@ -154,8 +154,8 @@ jobs:
             rustcrypt: rustcrypt-darwin-arm64
     env:
       # The released versions JavaCrypt is tested against. Raise them when a member publishes a release.
-      GOCRYPT_VERSION: v1.0.0
-      RUSTCRYPT_VERSION: v1.0.0
+      GOCRYPT_VERSION: v1.0.1
+      RUSTCRYPT_VERSION: v1.0.1
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
