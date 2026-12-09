@@ -28,8 +28,8 @@ JavaCrypt reads and writes all three, including the family's default, authentica
 
 What "✅" for JavaCrypt is based on, member by member, is listed under
 [Cross-Language Compatibility](#-cross-language-compatibility): automated tests here against
-GoCrypt, RustCrypt and Jasypt 1.9.3, automated tests in PHPCrypt's CI against the released
-JavaCrypt jar, and a one-off manual check with PyCrypt and NodeCrypt.
+GoCrypt, RustCrypt and Jasypt 1.9.3; automated tests of the released JavaCrypt jar in PHPCrypt's
+CI; and, against every member, in the family's compatibility matrix.
 
 It provides:
 
@@ -347,10 +347,12 @@ The exit status is 0 on success and 1 on any error; errors go to stderr.
 | **`rustcrypt` v1.0.0** (released binary) | Live round trips, three modes, both directions, both passwords | ✅ Linux, Windows, macOS (Java 25) |
 | **Java Jasypt 1.9.3** | `JasyptEncryptor` ↔ `StandardPBEStringEncryptor` (`PBEWithMD5AndDES`), both directions, default and custom iterations | ✅ on Java 8, 11, 17, 21, 25 |
 | **Java Jasypt 1.9.3**, non-ASCII password | same, with `pässwörd-🔐` | ✅ on Java 25. On Java 8 to 21 Jasypt itself cannot use such a password, see below |
-| **PyCrypt 1.0.1**, **NodeCrypt 1.0.1** (CLIs) | Round trips with the JavaCrypt CLI, three modes, both directions, ASCII values | ✅ run once by hand on Windows (2026-11-19), not automated |
+| **PyCrypt 1.0.1**, **NodeCrypt 1.0.1** (CLIs) | Round trips with the JavaCrypt CLI, three modes, both directions, ASCII values | ✅ run once by hand on Windows (2026-11-19); now covered by the family matrix below |
 | **PHPCrypt** (its CI, from commit `e57ef6e`) | Live round trips against the released `javacrypt-1.0.0.jar` (pinned by SHA-256), three modes, both directions: ASCII, punctuation, 200 characters, non-ASCII text with emoji, non-ASCII password | ✅ on Linux (PHP 8.3, Java 25), on every push to PHPCrypt |
+| **Every member** ([crypt-family-compat](https://github.com/farizfadian/crypt-family-compat)) | The family's compatibility matrix: the released `javacrypt-1.0.0.jar` (pinned by SHA-256) against the released GoCrypt, RustCrypt, NodeCrypt, PyCrypt, PHPCrypt and Jasypt 1.9.3; every member encrypts, every member decrypts, all three modes, bytes compared | ✅ 0 FAIL on Linux (`C.UTF-8`), in that repository's CI on every push and weekly; see its README for the versions and runs |
 
-The first five rows run in this repository's CI on every push.
+The first five rows run in this repository's CI on every push; the last two run in the other
+repositories' CI.
 
 ### Example: encrypt in Go, decrypt in Java
 
